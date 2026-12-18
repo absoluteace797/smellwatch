@@ -1,91 +1,125 @@
 # SmellWatch
 
+[![CI](https://github.com/absoluteace797/smellwatch/actions/workflows/ci.yml/badge.svg)](https://github.com/absoluteace797/smellwatch/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/smellwatch)](https://pypi.org/project/smellwatch/)
+[![Python](https://img.shields.io/pypi/pyversions/smellwatch)](https://pypi.org/project/smellwatch/)
+[![License: MIT](https://img.shields.io/pypi/l/smellwatch)](https://github.com/absoluteace797/smellwatch/blob/main/LICENSE)
+
 > *AI writes fast. Smells accumulate faster.*
 
-SmellWatch is a **time-series tracker for code smells**. It sits on top of the linters you already run
-(ruff, pylint, ESLint) and turns their point-in-time output into trend data: how fast is this codebase
-rotting, which modules are deteriorating fastest, and when will they become too risky to touch.
+**SmellWatch tracks code smells over time.** A linter tells you what is wrong *today*. SmellWatch records
+every commit and tells you which modules are getting worse, how fast, and roughly when they will become
+too risky to touch.
 
-It is **not** a linter, **not** a merge gate (no PASS/BLOCK), **not** a fixer, and **not** real-time.
+It sits on top of the linters you already run (ruff, pylint, ESLint). It is **not** a linter, **not** a
+merge gate (nothing is ever blocked), **not** a fixer, and **not** real-time.
 
-## Install & run
+> **Status: alpha (0.1.x).** It works and is tested, but the scoring weights are heuristics that have not
+> yet been validated against real incident data. See [Limitations](#limitations).
+
+## Try it in 60 seconds
 
 ```bash
-# from GitHub (replace absoluteace797):
-pip install git+https://github.com/absoluteace797/smellwatch
-# from PyPI, once a release is published:
 pip install smellwatch
-# optional linters, the more the better: pip install ruff pylint  /  npm i -g eslint
+pip install ruff            # recommended linter for Python; for JS/TS install eslint instead
 
-cd your-repo
-smellwatch track            # collect -> diff -> trend -> predict -> report
-smellwatch hook install     # then every commit is recorded automatically
+cd your-git-repo
+smellwatch track            # scan history, then report
+smellwatch hook install     # optional: record every future commit automatically
 ```
 
-Requires Python 3.10+ and git. Windows, macOS and Linux are covered by CI.
+Requires Python 3.10+ and git. Tested on Linux, macOS and Windows.
+
+## What you get
+
+| Command | Answers |
+|---|---|
+| `smellwatch diff BASE..HEAD` | How many smell points did this change add, and where? |
+| `smellwatch trend` | Which modules are getting smellier over the last N days? |
+| `smellwatch predict` | When will each module cross the "no one dares to touch it" threshold? |
+| `smellwatch friction BASE..HEAD` | Will this change need rework: missing tests, missing docs, style mismatch? |
+| `smellwatch report` | One ranked list of modules by urgency |
+| `smellwatch track` | All of the above in one go |
+| `smellwatch collect` / `hook install` | Record history manually / automatically after each commit |
+
+Every command accepts `--json`, `--window DAYS`, `--depth N` (how many directory levels make a "module") and `--repo PATH`.
+
+### Example output
+
+From the synthetic 10-week repository that the test suite builds (one module rots quickly, one slowly,
+one stays clean). This is demo data, not a real project:
 
 ```
-SmellWatch Report â€” last 30 days
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+SmellWatch Report — last 30 days
+──────────────────────────────────────────────────────────────────────────────
 Module            Smell Density   Trend       Risk  Forecast
-auth/             450.8 / KLOC    â†‘ +50%       55   Needs attention in ~4 months
-payment/          187.3 / KLOC    â†‘ +50%       44   Needs attention in ~6 months
-api/                0.0 / KLOC    â†’ stable      4   OK
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+auth/             450.8 / KLOC    ↑ +50%       55   Needs attention in ~4 months
+payment/          187.3 / KLOC    ↑ +50%       44   Needs attention in ~6 months
+api/                0.0 / KLOC    → stable      4   OK
+──────────────────────────────────────────────────────────────────────────────
 
 This change added: +30 smell points (complexity +6, style +6, duplication +3, naming +3, ...)
 Integration friction risk: High (92/100)
   Likely 3 rounds of rework (missing tests + missing docs + style)
 ```
 
-## Commands
+## How it works
 
-| Command | Capability |
-|---|---|
-| `smellwatch collect [--since 90d] [--max-commits N] [--every N]` | Pull linter output for new commits into `.smellwatch/smellwatch.db` (incremental: only changed files are re-linted) |
-| `smellwatch diff [BASE..HEAD]` | **Smell increment per PR**: net smell points by category, module and file |
-| `smellwatch trend` | **Module deterioration**: smell density per module over the window |
-| `smellwatch predict` | **Comprehension decay**: forecast of when each module crosses the "no one dares to touch" threshold |
-| `smellwatch friction [BASE..HEAD]` | **Integration friction**: style mismatch, missing tests, missing docs |
-| `smellwatch report` | **Debt ledger**: modules ranked by urgency |
-| `smellwatch track` | The full pipeline in one go |
-| `smellwatch hook install` | Post-commit hook: records every commit in the background (`hook uninstall` removes it, keeping any other hook code) |
+```
+ git history ──► for each new commit:                     ┌──────────────────────┐
+                 export tree ─► run linters on the files  │ SQLite time series   │
+                 that changed ─► measure LOC/comments/    │ (per commit, per     │
+                 complexity ─────────────────────────────►│  changed file)       │
+                                                          └──────────┬───────────┘
+                                                                     │ replay deltas
+                          ┌──────────────────┬───────────────────────┼───────────────┐
+                          ▼                  ▼                       ▼               ▼
+                        diff               trend                  predict         friction
+                  (PR increment)     (density per module)   (risk score + linear    (tests/docs/
+                                                             fit -> forecast)        style signals)
+```
 
-Every command takes `--json`, `--window DAYS`, `--depth N` (module = first N directories; `0` = per file) and `--repo PATH`.
-Add `.smellwatch/` to your `.gitignore`.
+* **Smell points**: linter findings bucketed into `duplication, complexity, naming, docs, dead_code, style, error_prone, design`, each with a configurable weight.
+* **Smell density**: weighted smell points per 1,000 lines of code.
+* **Comprehension-risk score (0-100)** per module per commit: a blend of smell density (35%), complexity density (25%), comment-coverage gap (20%) and 30-day churn (20%). Each input is squashed into 0..1 so the score is bounded and comparable across modules.
+* **Forecast**: a linear fit of the risk score over the window, extrapolated to the threshold (default 70). With fewer than 3 data points over 5 days it says "Not enough history" instead of guessing.
+* **Friction**: 40% missing tests + 30% missing docs + 30% style mismatch, from simple, documented heuristics.
 
-## How the numbers work
+## Design decisions
 
-* **Smell points** = linter findings, bucketed into `duplication, complexity, naming, docs, dead_code, style, error_prone, design`
-  and weighted (default 1.0 each).
-* **Smell density** = weighted smell points per KLOC of code (blank lines and comments excluded).
-* **Comprehension-risk score (0-100)** per module per commit = weighted blend of smell density (35%),
-  complexity density (25%), comment-coverage gap (20%) and 30-day churn rate (20%). Each input is squashed
-  into 0..1, so the score is bounded and comparable across modules.
-* **Forecast** = linear fit of the risk score over the window; days until it reaches `threshold` (default 70).
-  Needs >= 3 snapshots spanning >= 5 days, otherwise "Not enough history".
-* **Friction** = 40% missing tests + 30% missing docs + 30% style mismatch. Missing tests = changed source files
-  without a matching touched test file (weighted by lines added); missing docs = new public functions/classes
-  without a docstring/doc comment; style = new naming/style smells per 100 added lines.
+* **Aggregate, don't reinvent.** Detection comes from tools teams already trust and configure. A small zero-dependency `builtin` checker exists only so the tool works out of the box and tests are deterministic.
+* **Cheap history.** Only files changed by a commit are re-linted and stored; each snapshot is rebuilt by replaying those deltas. Scanning a long history costs roughly one `git archive` per commit.
+* **Fail loudly.** If a linter crashes, SmellWatch stops (exit code 3) and records nothing. This rule came from a real bug: on the Express repository, an incompatible ESLint setup crashed and the first version quietly reported "0 smells", which would have poisoned the history with false zeros.
+* **Comparable history.** ruff runs with a fixed rule set (`--isolated`), so a change to your own lint config does not create a fake trend. If you change the rules, delete `.smellwatch/` and rescan.
+* **Honest uncertainty.** Heuristic numbers are labelled as such and configurable; trends show `n/a` rather than "stable" when there is not enough data to tell.
+* **Cross-platform from the start.** Things that only break on someone else's machine were fixed by testing there: no `/dev/null` on Windows, explicit UTF-8 everywhere, tolerance for a byte-order mark in config files.
 
-All weights and scales are heuristics, so tune them in `.smellwatch.toml` and treat the output as
-"where to look", not as ground truth.
+## Quality
 
-## Configuration (`.smellwatch.toml` or `[tool.smellwatch]` in pyproject.toml)
+* 24 automated tests, including an end-to-end test against a synthetic git history with known smell growth, and tests that linter failures are loud.
+* CI runs the suite on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, and checks the package builds.
+* Releases are published by GitHub Actions through PyPI Trusted Publishing, so every file on PyPI carries verifiable provenance back to the commit it was built from.
+* Exercised on real open-source repositories (requests, click, express) with the ruff, pylint and ESLint adapters.
+* No runtime dependencies on Python 3.11+ (one small one, `tomli`, on 3.10).
+
+## Configuration
+
+`.smellwatch.toml` in the repository root (or `[tool.smellwatch]` in `pyproject.toml`):
 
 ```toml
-linters = ["ruff", "eslint"]   # default "auto": ruff|pylint for Python, eslint for JS/TS, else builtin
-module_depth = 2               # auth/api/ instead of auth/
+linters = ["ruff", "eslint"]   # default "auto": ruff or pylint for Python, eslint for JS/TS, else builtin
+module_depth = 2               # "apps/orders/" instead of "apps/"
 window_days = 30
 threshold = 70
 min_loc = 50                   # ignore tiny modules
 exclude = ["node_modules/", "vendor/", "generated/"]
+ruff_args = ["--ignore", "D102"]   # e.g. stop counting missing method docstrings
 
-[weights]                      # per-category smell-point weight
+[weights]                      # smell-point weight per category
 duplication = 2.0
-docs = 0.5
+docs = 0.3
 
-[scales]                       # density at which the density component of risk reaches 50%
+[scales]                       # density at which the density part of the risk score reaches 50%
 density = 25.0
 ```
 
@@ -93,30 +127,32 @@ density = 25.0
 
 | Adapter | Notes |
 |---|---|
-| `ruff` | Run with `--isolated` and a fixed rule set, so history is comparable even if your config changes |
-| `pylint` | Uses message IDs to categorise (R0801 -> duplication, R09xx -> complexity, ...). Much slower than ruff on big repos |
-| `eslint` | Runs only if the repo has an ESLint config; uses *your* rules and your installed `node_modules` (shared configs/plugins). Legacy `.eslintrc` projects are supported |
-| `builtin` | Zero-dependency fallback (docstrings, naming, complexity, dead imports, duplicate blocks). Exists so the tool works out of the box and for tests |
-| *SonarQube* | **Not implemented.** Sonar only exposes current state over its API, so per-commit history needs CI integration (see below) |
+| `ruff` | Fixed rule set, fast. The recommended choice for Python. |
+| `pylint` | Categorised by message ID. Much slower than ruff on large repositories. |
+| `eslint` | Runs only if the repo has an ESLint config; uses your rules and your installed `node_modules`. Legacy `.eslintrc` supported. |
+| `builtin` | Zero-dependency fallback: docstrings, naming, complexity, unused imports, duplicate blocks. |
 
-Cross-file duplication is always checked with the built-in 6-line-window detector for files that changed.
+SonarQube is not supported: its API exposes only the current state, so per-commit history would need a CI integration.
 
-## If a linter fails
+## Limitations
 
-SmellWatch stops with exit code 3 and records nothing, instead of treating a crashed linter as "zero smells"
-(which would poison the history). Fix the linter setup, or choose another with `linters = [...]`.
+* **The scoring is unvalidated.** The risk weights, the 70-point threshold and the friction heuristics are reasoned guesses. They rank test data sensibly, but nobody has yet checked whether the forecasts predict real maintenance trouble. Treat the output as "where to look", and tune the weights to your codebase.
+* Only changed files are re-linted per commit, so a smell that appears in an *unchanged* file because of a change elsewhere (for example cross-file duplication) is attributed when that file next changes.
+* History follows the first-parent line, so merge and squash commits act as the "pull requests".
+* The "missing tests" signal matches changed source files to changed test files by name, which is crude.
+* Tested on a limited number of repositories. Bug reports with the failing output are very welcome.
 
-## Known limits / next steps
+## Roadmap
 
-* Incremental collection re-lints only changed files, so a smell that appears in an *unchanged* file because
-  of a change elsewhere (e.g. pylint R0801 against a new copy) is attributed when that file next changes.
-  Use `--every N` for coarse sampling on large histories; scanning cost is one `git archive` per commit.
-* History walks the first-parent line, so squash/merge commits are the "PRs".
-* SonarQube: add an adapter that ingests the scanner's report in CI at each merge and writes rows via `store.save_commit`.
-* Friction heuristics are intentionally simple; calibrate them against your own revision history.
+* Validate and calibrate the scoring against real project histories.
+* A GitHub Action that posts `diff` and `friction` as a pull-request comment.
+* `smellwatch diff --rules` to show the top individual rules behind a change.
+* An ingestion adapter for SonarQube reports.
 
-## Development
+## Contributing
 
-```bash
-pip install -e '.[dev]' && pytest
-```
+See [CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+MIT
