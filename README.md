@@ -1,4 +1,4 @@
-# SmellWatch
+﻿# SmellWatch
 
 > *AI writes fast. Smells accumulate faster.*
 
@@ -11,8 +11,8 @@ It is **not** a linter, **not** a merge gate (no PASS/BLOCK), **not** a fixer, a
 ## Install & run
 
 ```bash
-# from GitHub (replace YOUR-USER):
-pip install git+https://github.com/YOUR-USER/smellwatch
+# from GitHub (replace absoluteace797):
+pip install git+https://github.com/absoluteace797/smellwatch
 # from PyPI, once a release is published:
 pip install smellwatch
 # optional linters, the more the better: pip install ruff pylint  /  npm i -g eslint
@@ -25,13 +25,13 @@ smellwatch hook install     # then every commit is recorded automatically
 Requires Python 3.10+ and git. Windows, macOS and Linux are covered by CI.
 
 ```
-SmellWatch Report — last 30 days
-──────────────────────────────────────────────────────────────────────────────
+SmellWatch Report â€” last 30 days
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 Module            Smell Density   Trend       Risk  Forecast
-auth/             450.8 / KLOC    ↑ +50%       55   Needs attention in ~4 months
-payment/          187.3 / KLOC    ↑ +50%       44   Needs attention in ~6 months
-api/                0.0 / KLOC    → stable      4   OK
-──────────────────────────────────────────────────────────────────────────────
+auth/             450.8 / KLOC    â†‘ +50%       55   Needs attention in ~4 months
+payment/          187.3 / KLOC    â†‘ +50%       44   Needs attention in ~6 months
+api/                0.0 / KLOC    â†’ stable      4   OK
+â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 This change added: +30 smell points (complexity +6, style +6, duplication +3, naming +3, ...)
 Integration friction risk: High (92/100)
