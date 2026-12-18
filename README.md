@@ -1,4 +1,4 @@
-﻿# SmellWatch
+# SmellWatch
 
 > *AI writes fast. Smells accumulate faster.*
 
