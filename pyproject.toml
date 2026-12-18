@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "smellwatch"
+version = "0.1.0"
+description = "AI writes fast. Smells accumulate faster. A time-series tracker for code smells."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["tomli>=2.0; python_version < '3.11'"]
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["code smells", "technical debt", "linter", "git", "ai-generated code", "maintainability"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+]
+
+# After creating the GitHub repo, add:
+# [project.urls]
+# Homepage = "https://github.com/absoluteace797/smellwatch"
+# Issues = "https://github.com/absoluteace797/smellwatch/issues"
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "pylint"]
+
+[project.scripts]
+smellwatch = "smellwatch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
