@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: absoluteace797/smellwatch@v0.1.2
+      - uses: absoluteace797/smellwatch@v0.1.3
 ```
 
 Every pull request gets one comment, updated on each push, with the smell points the change adds, the files

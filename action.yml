@@ -1,5 +1,5 @@
 name: SmellWatch
-description: Comment on pull requests with the code-smell increase and integration friction of the change. Informational only; never blocks a merge.
+description: Comment on pull requests with the smell points a change adds and its integration-friction risk. Informational only.
 author: absoluteace797
 branding:
   icon: activity

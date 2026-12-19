@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.3
+* Shorter `action.yml` description so the action can be listed on the GitHub Marketplace. No code changes.
+
 ## 0.1.2
 * New `smellwatch comment` command: a markdown summary of a change, written for pull-request comments.
 * New GitHub Action (`action.yml`): installs SmellWatch, analyses the pull request, writes a job summary and posts
