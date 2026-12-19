@@ -9,3 +9,8 @@ def BadName(a, b, c, d, e, f):
                     return x
     except:
         pass
+def AnotherBad(a, b, c, d, e, f):
+    return a
+
+def AnotherBad(a, b, c, d, e, f):
+    return a
