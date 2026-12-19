@@ -122,6 +122,16 @@ def cmd_friction(args) -> int:
     return 0
 
 
+def cmd_comment(args) -> int:
+    """Markdown summary of a change, written for a pull-request comment."""
+    root, cfg = _setup(args)
+    base, head = _split_range(root, args.range)
+    d = analysis.diff_range(root, cfg, base, head)
+    f = score_friction(root, cfg, base, head, d)
+    sys.stdout.write(report.render_markdown(d, f, __version__))
+    return 0
+
+
 def cmd_report(args) -> int:
     root, cfg = _setup(args)
     snaps, ledger = _ledger(root, cfg, args)
@@ -238,6 +248,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("friction", help="integration-friction score for a commit or range")
     _common(p); p.add_argument("range", nargs="?"); p.set_defaults(fn=cmd_friction)
+
+    p = sub.add_parser("comment", help="markdown summary of a change, for pull-request comments (used by the GitHub Action)")
+    p.add_argument("range", nargs="?"); p.add_argument("--repo", default=".", help="path inside the git repository")
+    p.add_argument("--depth", type=int, help="module depth")
+    p.set_defaults(fn=cmd_comment)
 
     p = sub.add_parser("hook", help="install/remove a post-commit hook that records each commit automatically")
     p.add_argument("action", choices=["install", "uninstall"])

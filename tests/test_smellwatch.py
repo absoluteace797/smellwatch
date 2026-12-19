@@ -257,3 +257,51 @@ def test_friction_does_not_demand_tests_for_docs_or_config():
     assert not needs_tests("docs/conf.py") and not needs_tests("backend/apps/x/apps.py")
     assert not needs_tests("examples/demo.py") and not needs_tests("backend/core/settings/base.py")
     assert needs_tests("src/pkg/core.py") and needs_tests("backend/apps/orders/models.py")
+
+
+# ---------------------------------------------------------------- pull-request comment
+def test_comment_command_for_messy_and_clean_change(repo, capsys):
+    assert main(["comment", "HEAD~4..HEAD~3", "--repo", str(repo)]) == 0
+    messy = capsys.readouterr().out
+    assert messy.startswith("<!-- smellwatch-comment -->")
+    assert "adds **+" in messy and "`auth/service.py`" in messy and "Integration friction: High" in messy
+    assert "never blocks a merge" in messy
+    assert main(["comment", "HEAD~1..HEAD", "--repo", str(repo)]) == 0
+    assert "No net change in smell points." in capsys.readouterr().out
+
+
+def test_comment_markdown_neutralises_hostile_file_names():
+    from smellwatch.friction import Friction
+    from smellwatch.report import render_markdown
+    d = analysis.DiffResult(base="a", head="b", by_category={"docs": 1}, total=1.0,
+                            by_file={"evil`|<img src=x onerror=1>@octocat.py": 1.0})
+    f = Friction(10.0, "Low", {}, ["missing tests for evil<script>@octocat"], 0)
+    md = render_markdown(d, f, "9.9")
+    assert "<img" not in md and "<script" not in md and "@octocat" not in md
+    assert md.count("`") == 2                      # only the code span we add ourselves
+
+
+def _fake_gh(tmp_path):
+    gh = tmp_path / "gh"
+    gh.write_text('#!/usr/bin/env bash\necho "gh $*" >> "$FAKE_LOG"\n'
+                  'case "$*" in *"-X PATCH"*|*"-X POST"*) exit 0;; *) [ "$FAKE_EXISTING" = 1 ] && echo 4242; exit 0;; esac\n')
+    gh.chmod(0o755)
+    return gh
+
+
+@pytest.mark.skipif(__import__("sys").platform == "win32" or not __import__("shutil").which("bash"),
+                    reason="needs bash")
+@pytest.mark.parametrize("existing,verb", [("0", "-X POST"), ("1", "-X PATCH")])
+def test_post_comment_script_creates_then_updates(tmp_path, existing, verb):
+    import os, pathlib, subprocess
+    _fake_gh(tmp_path)
+    md = tmp_path / "c.md"; md.write_text("<!-- smellwatch-comment -->\nhi\n")
+    log = tmp_path / "log"
+    script = pathlib.Path(__file__).parent.parent / "scripts" / "post_comment.sh"
+    env = dict(os.environ, PATH=f"{tmp_path}:{os.environ['PATH']}", FAKE_LOG=str(log), FAKE_EXISTING=existing,
+               GITHUB_REPOSITORY="me/repo", PR_NUMBER="7")
+    p = subprocess.run(["bash", str(script), str(md)], env=env, capture_output=True, text=True)
+    assert p.returncode == 0
+    calls = log.read_text()
+    assert verb in calls and calls.count("-X ") == 1
+    assert ("comments/4242" in calls) == (existing == "1")

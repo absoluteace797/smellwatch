@@ -39,6 +39,7 @@ Requires Python 3.10+ and git. Tested on Linux, macOS and Windows.
 | `smellwatch predict` | When will each module cross the "no one dares to touch it" threshold? |
 | `smellwatch friction BASE..HEAD` | Will this change need rework: missing tests, missing docs, style mismatch? |
 | `smellwatch report` | One ranked list of modules by urgency |
+| `smellwatch comment BASE..HEAD` | The same diff and friction as a markdown pull-request comment |
 | `smellwatch track` | All of the above in one go |
 | `smellwatch collect` / `hook install` | Record history manually / automatically after each commit |
 
@@ -62,6 +63,41 @@ This change added: +30 smell points (complexity +6, style +6, duplication +3, na
 Integration friction risk: High (92/100)
   Likely 3 rounds of rework (missing tests + missing docs + style)
 ```
+
+## Use it on pull requests (GitHub Action)
+
+Add `.github/workflows/smellwatch.yml` to your repository:
+
+```yaml
+name: SmellWatch
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  smells:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: absoluteace797/smellwatch@v0.1.2
+```
+
+Every pull request gets one comment, updated on each push, with the smell points the change adds, the files
+behind them, and the integration-friction estimate. It is informational only and never fails the check.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `packages` | `ruff` | Extra pip packages (linters) to install. Use `pylint` or add your own. |
+| `version` | latest | Pin a smellwatch version. |
+| `python-version` | `3.12` | Python used to run it. |
+| `working-directory` | `.` | For monorepos. |
+| `comment` | `true` | Set `false` to write only the job summary. |
+| `base-ref` | PR base | Branch to compare against. |
+
+JavaScript or TypeScript projects: set up Node and install your dependencies (so ESLint and its plugins exist)
+in an earlier step. Pull requests from forks cannot receive comments (GitHub gives them a read-only token); the
+report appears in the job summary instead. The comment covers the change itself; trends need recorded history,
+which a fresh CI runner does not have.
 
 ## How it works
 
@@ -96,7 +132,7 @@ Integration friction risk: High (92/100)
 
 ## Quality
 
-* 24 automated tests, including an end-to-end test against a synthetic git history with known smell growth, and tests that linter failures are loud.
+* 28 automated tests, including an end-to-end test against a synthetic git history with known smell growth, and tests that linter failures are loud.
 * CI runs the suite on Ubuntu, Windows and macOS with Python 3.10, 3.12 and 3.13, and checks the package builds.
 * Releases are published by GitHub Actions through PyPI Trusted Publishing, so every file on PyPI carries verifiable provenance back to the commit it was built from.
 * Exercised on real open-source repositories (requests, click, express) with the ruff, pylint and ESLint adapters.
@@ -145,7 +181,6 @@ SonarQube is not supported: its API exposes only the current state, so per-commi
 ## Roadmap
 
 * Validate and calibrate the scoring against real project histories.
-* A GitHub Action that posts `diff` and `friction` as a pull-request comment.
 * `smellwatch diff --rules` to show the top individual rules behind a change.
 * An ingestion adapter for SonarQube reports.
 

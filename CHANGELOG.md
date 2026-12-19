@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+* New `smellwatch comment` command: a markdown summary of a change, written for pull-request comments.
+* New GitHub Action (`action.yml`): installs SmellWatch, analyses the pull request, writes a job summary and posts
+  or updates one sticky comment. Informational only: it never fails the pull request.
+* SmellWatch now runs on its own pull requests.
+
 ## 0.1.1
 * Documentation and package metadata only: rewritten README, project links, author, changelog, contributing guide.
 
